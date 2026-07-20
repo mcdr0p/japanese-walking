@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f8f4e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Japanese Walking" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>Japanese Walking</title>
+</head>
+<body>
+  <main class="app slow" id="app">
+    <section class="hero">
+      <p class="eyebrow">JAPANESE WALKING</p>
+      <h1 id="phaseTitle">MERGI LENT</h1>
+      <p id="roundLabel">Runda 1 din 5</p>
+
+      <div class="timer" id="phaseTime" aria-live="polite">03:00</div>
+      <p class="instruction" id="instruction">Relaxează ritmul și respiră confortabil.</p>
+
+      <div class="phase-progress" aria-hidden="true">
+        <div id="phaseProgress"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <span>Timp total rămas</span>
+        <strong id="totalTime">30:00</strong>
+      </div>
+
+      <div class="segments" id="segments" aria-label="Progresul celor 10 intervale"></div>
+
+      <div class="toggles">
+        <label>
+          <input id="voiceToggle" type="checkbox" checked />
+          <span>Indicații vocale</span>
+        </label>
+        <label>
+          <input id="soundToggle" type="checkbox" checked />
+          <span>Semnale sonore</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="controls">
+      <button id="resetButton" class="secondary">Resetare</button>
+      <button id="mainButton" class="primary">Start</button>
+    </section>
+
+    <p class="safety">
+      Oprește-te dacă simți durere, amețeală sau dificultăți neobișnuite de respirație.
+    </p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

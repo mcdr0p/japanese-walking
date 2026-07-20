@@ -1,0 +1,27 @@
+{
+  "name": "Japanese Walking",
+  "short_name": "Walking",
+  "description": "Antrenament de mers în intervale: 3 minute lent și 3 minute rapid, timp de 30 de minute.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#1f8f4e",
+  "lang": "ro",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}
