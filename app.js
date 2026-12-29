@@ -30,7 +30,7 @@ let wakeLock = null;
 let wakeLockPending = false;
 let mediaMode = "idle";
 let mediaPhase = -1;
-const rates = {"1.5":"15","2":"2","4":"4","5":"5","6":"6"};
+const rates = {"1":"1","1.5":"15","2":"2","4":"4","5":"5","6":"6"};
 
 function prepareAudioSession() {
   // On supported Safari versions, request the playback audio route instead
