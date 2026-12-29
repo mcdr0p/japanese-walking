@@ -46,6 +46,7 @@ function message(text = "") {
 function stopAudio() {
   audioGeneration++;
   audio.onended = null;
+  audio.onerror = null;
   audio.pause();
   mediaMode = "idle";
   mediaPhase = -1;
@@ -53,7 +54,7 @@ function stopAudio() {
 
 function playMedia(file, loop, mode, index, then) {
   stopAudio();
-  if (!soundToggle.checked) return;
+  if (!(mode === "voice" ? voiceToggle.checked : soundToggle.checked)) return;
   const generation = audioGeneration;
   mediaMode = mode;
   mediaPhase = index;
@@ -65,10 +66,11 @@ function playMedia(file, loop, mode, index, then) {
   };
   const failed = () => {
     if (generation !== audioGeneration) return;
-    if (mode === "cue" && then && running) { then(); return; }
+    if (then) { then(); return; }
     mediaMode = "idle";
     message("Sunetul nu a pornit. Apasă din nou pe ritm sau pe Start.");
   };
+  audio.onerror = failed;
   try {
     const promise = audio.play();
     if (promise && typeof promise.then === "function") promise.then(() => {
@@ -91,16 +93,20 @@ function startMetronome() {
   playMedia("beat-" + rates[selectedRate(index)] + ".wav", true, "beat", index);
 }
 
-// Use one media element throughout: its user-initiated playback is reused
-// for cues and metronome, including automatic phase changes.
-function playCue(fast, finished = false) {
-  if (!soundToggle.checked) return;
-  if (finished) {
-    playMedia("cue-finish.wav", false, "finish", -1);
-  } else {
-    playMedia(fast ? "cue-fast.wav" : "cue-slow.wav", false, "cue",
-      phaseIndexFor(elapsedSeconds()), () => { if (running) startMetronome(); });
-  }
+// One unlocked audio element plays the original signal, the recorded voice,
+// and then the looping metronome. The countdown never waits for audio.
+function playVoice(index, finished = false) {
+  const next = () => { if (!finished && running) startMetronome(); else stopAudio(); };
+  if (!voiceToggle.checked) { next(); return; }
+  playMedia(finished ? "voice-finish.mp3" : "voice-" + index + ".mp3",
+    false, "voice", finished ? -1 : index, next);
+}
+
+function playCue(index, finished = false) {
+  const next = () => playVoice(index, finished);
+  if (!soundToggle.checked) { next(); return; }
+  playMedia(finished ? "cue-finish.wav" : (isFast(index) ? "cue-fast.wav" : "cue-slow.wav"),
+    false, "cue", finished ? -1 : index, next);
 }
 
 for (const name of ["slowRate", "fastRate"]) {
@@ -113,11 +119,11 @@ for (const name of ["slowRate", "fastRate"]) {
       if (!option.checked) return;
       try { localStorage.setItem("jw-" + name, option.value); } catch {}
       prepareAudioSession();
-      if (running) startMetronome();
+      if (running && mediaMode !== "cue" && mediaMode !== "voice") startMetronome();
     });
     // Clicking an already selected rate also restores audio after interruption.
     option.addEventListener("click", () => {
-      if (option.checked && running && audio.paused) {
+      if (option.checked && running && audio.paused && mediaMode !== "cue" && mediaMode !== "voice") {
         prepareAudioSession();
         startMetronome();
       }
@@ -126,12 +132,22 @@ for (const name of ["slowRate", "fastRate"]) {
 }
 
 soundToggle.addEventListener("change", () => {
-  if (!soundToggle.checked) { stopAudio(); message(); }
-  else if (running) { prepareAudioSession(); startMetronome(); }
+  if (!soundToggle.checked) {
+    if (mediaMode === "cue") {
+      const index = mediaPhase;
+      playVoice(index, index === -1);
+    } else if (mediaMode !== "voice") stopAudio();
+    message();
+  } else if (running && mediaMode !== "voice" && mediaMode !== "cue") {
+    prepareAudioSession(); startMetronome();
+  }
 });
 
 voiceToggle.addEventListener("change", () => {
-  if (!voiceToggle.checked && "speechSynthesis" in window) speechSynthesis.cancel();
+  if (!voiceToggle.checked && mediaMode === "voice") {
+    stopAudio();
+    if (running) startMetronome();
+  }
 });
 
 async function keepScreenAwake() {
@@ -177,34 +193,9 @@ function format(seconds) {
   return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
 }
 
-function speak(text) {
-  if (!voiceToggle.checked || !("speechSynthesis" in window)) return;
-  try {
-    speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "ro-RO";
-    utterance.rate = 0.92;
-    const recoverAudio = () => {
-      if (running && soundToggle.checked && !document.hidden && audio.paused) startMetronome();
-    };
-    utterance.onend = recoverAudio;
-    utterance.onerror = recoverAudio;
-    speechSynthesis.speak(utterance);
-  } catch (error) { console.warn("Indicații vocale indisponibile:", error); }
-}
-
-function announcePhase(index, initial = false) {
-  const fast = isFast(index);
-  playCue(fast);
+function announcePhase(index) {
+  playCue(index);
   if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
-
-  const round = Math.floor(index / 2) + 1;
-  let prefix = initial ? "Începem. " : `Runda ${round}. `;
-  if (round === 5 && !fast) prefix = "Ultima rundă. ";
-
-  speak(prefix + (fast
-    ? "Mers rapid. Mergi alert, într-un ritm susținut și sigur."
-    : "Mers lent. Relaxează ritmul și respiră confortabil."));
 }
 
 function finishWorkout() {
@@ -214,9 +205,8 @@ function finishWorkout() {
   accumulated = TOTAL_SECONDS;
   startedAt = null;
   cancelAnimationFrame(animationFrame);
-  playCue(false, true);
+  playCue(-1, true);
   if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 300]);
-  speak("Antrenament terminat. Felicitări!");
   render();
 }
 
@@ -285,12 +275,11 @@ mainButton.addEventListener("click", () => {
     releaseScreen();
     startedAt = null;
     cancelAnimationFrame(animationFrame);
-    if ("speechSynthesis" in window) speechSynthesis.cancel();
   } else {
     running = true;
     startedAt = Date.now();
     lastPhaseIndex = phaseIndexFor(accumulated);
-    announcePhase(lastPhaseIndex, accumulated === 0);
+    announcePhase(lastPhaseIndex);
     keepScreenAwake();
   }
   render();
@@ -305,7 +294,6 @@ resetButton.addEventListener("click", () => {
   startedAt = null;
   lastPhaseIndex = 0;
   cancelAnimationFrame(animationFrame);
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
   render();
 });
 
