@@ -22,6 +22,119 @@ let startedAt = null;
 let animationFrame = null;
 let lastPhaseIndex = 0;
 let audioContext = null;
+const cadence = document.getElementById("cadence");
+const slowRates = document.getElementById("slowRates");
+const fastRates = document.getElementById("fastRates");
+const fastWarning = document.getElementById("fastWarning");
+const audioNodes = new Set();
+const beatNodes = new Set();
+let beatTimer = null;
+let nextBeat = 0;
+let beatPhase = -1;
+let wakeLock = null;
+let wakeLockPending = false;
+
+for (const name of ["slowRate", "fastRate"]) {
+  const options = document.querySelectorAll('input[name="' + name + '"]');
+  let saved = null;
+  try { saved = localStorage.getItem("jw-" + name); } catch {}
+  for (const option of options) {
+    if (option.value === saved) option.checked = true;
+    option.addEventListener("change", () => {
+      if (!option.checked) return;
+      try { localStorage.setItem("jw-" + name, option.value); } catch {}
+      if (running) restartMetronome();
+    });
+  }
+}
+
+function selectedRate(index) {
+  const name = isFast(index) ? "fastRate" : "slowRate";
+  return Number(document.querySelector('input[name="' + name + '"]:checked').value);
+}
+
+function stopNodes(nodes) {
+  for (const node of nodes) {
+    try { node.stop(); } catch {}
+    audioNodes.delete(node);
+    beatNodes.delete(node);
+  }
+  nodes.clear();
+}
+
+function stopMetronome() {
+  clearTimeout(beatTimer);
+  beatTimer = null;
+  beatPhase = -1;
+  stopNodes(beatNodes);
+}
+
+function stopAllAudio() {
+  stopMetronome();
+  stopNodes(audioNodes);
+}
+
+function restartMetronome() {
+  stopMetronome();
+  if (!running || !soundToggle.checked || document.hidden) return;
+  if (!ensureAudio()) return;
+  beatPhase = phaseIndexFor(elapsedSeconds());
+  nextBeat = audioContext.currentTime + 0.015;
+  scheduleMetronome();
+}
+
+// Schedule a short lookahead on the audio clock for evenly spaced beats.
+// Every beat uses the same tone; only its repetition rate changes.
+function scheduleMetronome() {
+  if (!running || !soundToggle.checked || document.hidden || !audioContext) {
+    stopMetronome();
+    return;
+  }
+  const elapsed = elapsedSeconds();
+  if (elapsed >= TOTAL_SECONDS) { stopMetronome(); return; }
+  const index = phaseIndexFor(elapsed);
+  if (index !== beatPhase) { restartMetronome(); return; }
+  if (audioContext.state === "running") {
+    const now = audioContext.currentTime;
+    const horizon = Math.min(now + 0.10, now + PHASE_SECONDS - elapsed % PHASE_SECONDS);
+    const interval = 1 / selectedRate(index);
+    if (nextBeat < now) nextBeat = now + 0.005;
+    while (nextBeat < horizon) {
+      tone(800, nextBeat, 0.045, true);
+      nextBeat += interval;
+    }
+  } else {
+    nextBeat = audioContext.currentTime + 0.015;
+  }
+  beatTimer = setTimeout(scheduleMetronome, 25);
+}
+
+async function keepScreenAwake() {
+  if (!running || document.hidden || !navigator.wakeLock || wakeLock || wakeLockPending) return;
+  wakeLockPending = true;
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    if (!running || document.hidden) { await lock.release(); return; }
+    wakeLock = lock;
+    lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
+  } catch {} finally { wakeLockPending = false; }
+}
+
+function releaseScreen() {
+  if (wakeLock) {
+    const lock = wakeLock;
+    wakeLock = null;
+    lock.release().catch(() => {});
+  }
+}
+
+soundToggle.addEventListener("change", () => {
+  if (!soundToggle.checked) stopAllAudio();
+  else if (running) restartMetronome();
+});
+voiceToggle.addEventListener("change", () => {
+  if (!voiceToggle.checked && "speechSynthesis" in window) speechSynthesis.cancel();
+});
 
 for (let i = 0; i < TOTAL_PHASES; i++) {
   const el = document.createElement("div");
@@ -57,15 +170,17 @@ function speak(text) {
 }
 
 function ensureAudio() {
-  if (!audioContext) {
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-  }
-  if (audioContext.state === "suspended") audioContext.resume();
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return false;
+    if (!audioContext || audioContext.state === "closed") audioContext = new Audio();
+    if (audioContext.state !== "running") audioContext.resume().catch(() => {});
+    return true;
+  } catch { return false; }
 }
 
-function tone(frequency, start, duration) {
-  if (!soundToggle.checked) return;
-  ensureAudio();
+function tone(frequency, start, duration, isBeat = false) {
+  if (!soundToggle.checked || !audioContext) return;
   const oscillator = audioContext.createOscillator();
   const gain = audioContext.createGain();
   oscillator.frequency.value = frequency;
@@ -74,13 +189,15 @@ function tone(frequency, start, duration) {
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   oscillator.connect(gain);
   gain.connect(audioContext.destination);
+  audioNodes.add(oscillator);
+  if (isBeat) beatNodes.add(oscillator);
+  oscillator.onended = () => { audioNodes.delete(oscillator); beatNodes.delete(oscillator); oscillator.disconnect(); gain.disconnect(); };
   oscillator.start(start);
   oscillator.stop(start + duration + 0.02);
 }
 
 function playCue(fast, finished = false) {
-  if (!soundToggle.checked) return;
-  ensureAudio();
+  if (!soundToggle.checked || !ensureAudio()) return;
   const now = audioContext.currentTime;
   if (finished) {
     tone(660, now, .10);
@@ -111,6 +228,8 @@ function announcePhase(index, initial = false) {
 
 function finishWorkout() {
   running = false;
+  stopAllAudio();
+  releaseScreen();
   accumulated = TOTAL_SECONDS;
   startedAt = null;
   cancelAnimationFrame(animationFrame);
@@ -121,6 +240,7 @@ function finishWorkout() {
 }
 
 function render() {
+  cancelAnimationFrame(animationFrame);
   const elapsed = elapsedSeconds();
   const remaining = Math.max(0, TOTAL_SECONDS - elapsed);
   const index = phaseIndexFor(elapsed);
@@ -137,8 +257,13 @@ function render() {
   if (index !== lastPhaseIndex && running) {
     lastPhaseIndex = index;
     announcePhase(index);
+    if (beatPhase !== index) restartMetronome();
   }
 
+  cadence.hidden = elapsed >= TOTAL_SECONDS;
+  slowRates.hidden = fast;
+  fastRates.hidden = !fast;
+  fastWarning.hidden = !fast || elapsed >= TOTAL_SECONDS;
   app.classList.toggle("fast", fast);
   app.classList.toggle("slow", !fast);
   phaseTitle.textContent = elapsed >= TOTAL_SECONDS ? "FELICITĂRI!" : (fast ? "MERGI RAPID" : "MERGI LENT");
@@ -151,7 +276,7 @@ function render() {
 
   phaseTime.textContent = format(phaseRemaining);
   totalTime.textContent = format(remaining);
-  phaseProgress.style.width = `${Math.min(100, (elapsedInPhase / PHASE_SECONDS) * 100)}%`;
+  phaseProgress.style.width = `${elapsed >= TOTAL_SECONDS ? 100 : Math.min(100, (elapsedInPhase / PHASE_SECONDS) * 100)}%`;
   phaseProgress.style.background = fast ? "var(--fast)" : "var(--slow)";
   mainButton.textContent = running ? "Pauză" : (accumulated > 0 && accumulated < TOTAL_SECONDS ? "Continuă" : (accumulated >= TOTAL_SECONDS ? "Reîncepe" : "Start"));
   themeMeta.setAttribute("content", fast ? "#d83a3a" : "#1f8f4e");
@@ -177,6 +302,8 @@ mainButton.addEventListener("click", () => {
   if (running) {
     accumulated = elapsedSeconds();
     running = false;
+    stopAllAudio();
+    releaseScreen();
     startedAt = null;
     cancelAnimationFrame(animationFrame);
     if ("speechSynthesis" in window) speechSynthesis.cancel();
@@ -185,13 +312,16 @@ mainButton.addEventListener("click", () => {
     startedAt = Date.now();
     lastPhaseIndex = phaseIndexFor(accumulated);
     announcePhase(lastPhaseIndex, accumulated === 0);
-    render();
+    restartMetronome();
+    keepScreenAwake();
   }
   render();
 });
 
 resetButton.addEventListener("click", () => {
   running = false;
+  stopAllAudio();
+  releaseScreen();
   accumulated = 0;
   startedAt = null;
   lastPhaseIndex = 0;
@@ -201,7 +331,8 @@ resetButton.addEventListener("click", () => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) render();
+  if (document.hidden) { stopAllAudio(); releaseScreen(); }
+  else { render(); restartMetronome(); keepScreenAwake(); }
 });
 
 if ("serviceWorker" in navigator) {

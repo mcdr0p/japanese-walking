@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Japanese Walking" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=3" />
   <title>Japanese Walking</title>
 </head>
 <body>
@@ -21,6 +21,19 @@
 
       <div class="timer" id="phaseTime" aria-live="polite">03:00</div>
       <p class="instruction" id="instruction">Relaxează ritmul și respiră confortabil.</p>
+
+      <fieldset class="cadence" id="cadence">
+        <legend>Metronom <span>· bipuri/sec.</span></legend>
+        <div class="cadence-options" id="slowRates">
+          <label><input type="radio" name="slowRate" value="1.5" checked><span>1,5</span></label>
+          <label><input type="radio" name="slowRate" value="2"><span>2</span></label>
+        </div>
+        <div class="cadence-options" id="fastRates" hidden>
+          <label><input type="radio" name="fastRate" value="4" checked><span>4</span></label>
+          <label><input type="radio" name="fastRate" value="5"><span>5</span></label>
+          <label><input type="radio" name="fastRate" value="6"><span>6</span></label>
+        </div>
+      </fieldset>
 
       <div class="phase-progress" aria-hidden="true">
         <div id="phaseProgress"></div>
@@ -55,8 +68,9 @@
     <p class="safety">
       Oprește-te dacă simți durere, amețeală sau dificultăți neobișnuite de respirație.
     </p>
+    <p class="safety cadence-note" id="fastWarning" hidden>Ritmul sonor FAST este experimental; nu încerca să faci un pas la fiecare bip.</p>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

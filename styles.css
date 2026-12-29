@@ -200,3 +200,70 @@ button:active { transform: scale(.98); }
 
   .secondary { background: rgba(255,255,255,.10); }
 }
+
+/* Selectorul metronomului folosește paleta și colțurile designului original. */
+.cadence {
+  border: 0;
+  padding: 0;
+  margin: 0 auto;
+  min-width: 0;
+  max-width: 340px;
+  --cadence-accent: var(--slow);
+}
+.app.fast .cadence { --cadence-accent: var(--fast); }
+.cadence legend {
+  margin: 0 auto 9px;
+  padding: 0;
+  font-size: .9rem;
+  font-weight: 750;
+}
+.cadence legend span { color: var(--muted); font-weight: 500; }
+.cadence-options {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 17px;
+  background: rgba(90,100,94,.12);
+}
+.cadence[hidden], .cadence-options[hidden], .cadence-note[hidden] { display: none; }
+.cadence-options label {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.cadence-options input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.cadence-options span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 13px;
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  transition: background .15s, color .15s;
+}
+.cadence-options input:checked + span {
+  background: var(--cadence-accent);
+  color: white;
+  box-shadow: 0 2px 6px rgba(0,0,0,.12);
+}
+.cadence-options input:focus-visible + span {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.cadence-note {
+  margin: 8px auto 0;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.35;
+}
