@@ -1,4 +1,4 @@
-const CACHE = "japanese-walking-v5";
+const CACHE = "japanese-walking-v6";
 const AUDIO = ["cue-slow","cue-fast","cue-finish","beat-1","beat-15","beat-2","beat-4","beat-5","beat-6"].map(n => "./audio/" + n + ".wav?v=4");
 const ASSETS = ["./","./index.html","./styles.css?v=4","./app.js?v=5",
   "./manifest.webmanifest","./icon-192.png","./icon-512.png","./icon-1024.png", ...AUDIO];

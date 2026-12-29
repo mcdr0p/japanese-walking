@@ -12,17 +12,66 @@
   <link rel="stylesheet" href="styles.css?v=4" />
   <title>Japanese Walking</title>
   <style>
-    /* Only the new control is styled here. The original stylesheet is untouched. */
-    .metronome-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
-    .metronome-options { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-    .metronome-options[hidden], #audioNotice[hidden] { display: none; }
-    .metronome-unit { color: var(--muted); font-size: .72rem; }
-    .metronome-options label { position: relative; display: block; }
-    .metronome-options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-    .metronome-options label span { display: grid; place-items: center; min-width: 34px; min-height: 36px; border-radius: 10px; padding: 3px 6px; background: rgba(90,100,94,.12); font-size: .88rem; font-weight: 700; }
-    .metronome-options input:checked + span { background: var(--slow); color: white; }
-    .app.fast .metronome-options input:checked + span { background: var(--fast); color: white; }
-    .metronome-options input:focus-visible + span { outline: 2px solid currentColor; outline-offset: 3px; }
+    .cadence {
+      border: 0;
+      padding: 0;
+      margin: 0 auto;
+      min-width: 0;
+      max-width: 340px;
+      --cadence-accent: var(--slow);
+    }
+    .app.fast .cadence { --cadence-accent: var(--fast); }
+    .cadence legend {
+      margin: 0 auto 9px;
+      padding: 0;
+      font-size: .9rem;
+      font-weight: 750;
+    }
+    .cadence legend span { color: var(--muted); font-weight: 500; }
+    .cadence-options {
+      display: flex;
+      gap: 5px;
+      padding: 4px;
+      border-radius: 17px;
+      background: rgba(90,100,94,.12);
+    }
+    .cadence[hidden], .cadence-options[hidden] { display: none; }
+    .cadence-options label {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .cadence-options input {
+      position: absolute;
+      opacity: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      cursor: pointer;
+    }
+    .cadence-options span {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      border-radius: 13px;
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      transition: background .15s, color .15s;
+    }
+    .cadence-options input:checked + span {
+      background: var(--cadence-accent);
+      color: white;
+      box-shadow: 0 2px 6px rgba(0,0,0,.12);
+    }
+    .cadence-options input:focus-visible + span {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+    .cadence:has(#slowRates[hidden] + #fastRates[hidden]) { display: none; }
     #audioNotice { margin: 0; font-size: .82rem; color: var(--muted); }
   </style>
 </head>
@@ -35,6 +84,20 @@
 
       <div class="timer" id="phaseTime" aria-live="polite">03:00</div>
       <p class="instruction" id="instruction">Relaxează ritmul și respiră confortabil.</p>
+
+      <fieldset class="cadence" id="cadence">
+        <legend>Metronom <span>· bipuri/sec.</span></legend>
+        <div class="cadence-options" id="slowRates" role="group" aria-label="Ritm lent, bipuri pe secundă">
+          <label><input type="radio" name="slowRate" value="1"><span>1</span></label>
+          <label><input type="radio" name="slowRate" value="1.5" checked><span>1,5</span></label>
+          <label><input type="radio" name="slowRate" value="2"><span>2</span></label>
+        </div>
+        <div class="cadence-options" id="fastRates" role="group" aria-label="Ritm rapid, bipuri pe secundă (experimental, nu cadență de mers)" hidden>
+          <label><input type="radio" name="fastRate" value="4" checked><span>4</span></label>
+          <label><input type="radio" name="fastRate" value="5"><span>5</span></label>
+          <label><input type="radio" name="fastRate" value="6"><span>6</span></label>
+        </div>
+      </fieldset>
 
       <div class="phase-progress" aria-hidden="true">
         <div id="phaseProgress"></div>
@@ -54,24 +117,10 @@
           <input id="voiceToggle" type="checkbox" checked />
           <span>Indicații vocale</span>
         </label>
-        <div class="metronome-row">
-          <label>
-            <input id="soundToggle" type="checkbox" checked />
-            <span>Semnale sonore</span>
-          </label>
-          <div class="metronome-options" id="slowRates" role="group" aria-label="Ritm lent, bipuri pe secundă">
-            <span class="metronome-unit">bip/s</span>
-            <label><input type="radio" name="slowRate" value="1"><span>1</span></label>
-            <label><input type="radio" name="slowRate" value="1.5" checked><span>1,5</span></label>
-            <label><input type="radio" name="slowRate" value="2"><span>2</span></label>
-          </div>
-          <div class="metronome-options" id="fastRates" role="group" aria-label="Ritm rapid, bipuri pe secundă (experimental, nu cadență de mers)" hidden>
-            <span class="metronome-unit">bip/s</span>
-            <label><input type="radio" name="fastRate" value="4" checked><span>4</span></label>
-            <label><input type="radio" name="fastRate" value="5"><span>5</span></label>
-            <label><input type="radio" name="fastRate" value="6"><span>6</span></label>
-          </div>
-        </div>
+        <label>
+          <input id="soundToggle" type="checkbox" checked />
+          <span>Semnale sonore</span>
+        </label>
         <p id="audioNotice" role="status" hidden></p>
       </div>
     </section>
