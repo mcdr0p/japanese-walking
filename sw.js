@@ -1,6 +1,6 @@
-const CACHE = "japanese-walking-v6";
-const AUDIO = ["cue-slow","cue-fast","cue-finish","beat-1","beat-15","beat-2","beat-4","beat-5","beat-6"].map(n => "./audio/" + n + ".wav?v=4");
-const ASSETS = ["./","./index.html","./styles.css?v=4","./app.js?v=5",
+const CACHE = "japanese-walking-v7";
+const AUDIO = ["cue-slow","cue-fast","cue-finish","beat-075","beat-1","beat-125","beat-175","beat-2","beat-225"].map(n => "./audio/" + n + ".wav?v=4");
+const ASSETS = ["./","./index.html","./styles.css?v=4","./app.js?v=7",
   "./manifest.webmanifest","./icon-192.png","./icon-512.png","./icon-1024.png", ...AUDIO];
 
 self.addEventListener("install", event => {

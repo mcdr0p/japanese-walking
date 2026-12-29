@@ -30,7 +30,7 @@ let wakeLock = null;
 let wakeLockPending = false;
 let mediaMode = "idle";
 let mediaPhase = -1;
-const rates = {"1":"1","1.5":"15","2":"2","4":"4","5":"5","6":"6"};
+const rates = {"0.75":"075","1":"1","1.25":"125","1.75":"175","2":"2","2.25":"225"};
 
 function prepareAudioSession() {
   // On supported Safari versions, request the playback audio route instead
@@ -80,7 +80,7 @@ function playMedia(file, loop, mode, index, then) {
 function selectedRate(index) {
   const name = isFast(index) ? "fastRate" : "slowRate";
   const option = document.querySelector('input[name="' + name + '"]:checked');
-  return option ? option.value : (isFast(index) ? "4" : "1.5");
+  return option ? option.value : (isFast(index) ? "1.75" : "1");
 }
 
 function startMetronome() {
