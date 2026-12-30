@@ -88,9 +88,9 @@
       <fieldset class="cadence" id="cadence">
         <legend>Metronom <span>· bipuri/sec.</span></legend>
         <div class="cadence-options" id="slowRates" role="group" aria-label="Ritm lent, bipuri pe secundă">
-          <label><input type="radio" name="slowRate" value="0.75"><span>0,75</span></label>
           <label><input type="radio" name="slowRate" value="1" checked><span>1</span></label>
           <label><input type="radio" name="slowRate" value="1.25"><span>1,25</span></label>
+          <label><input type="radio" name="slowRate" value="1.5"><span>1,50</span></label>
         </div>
         <div class="cadence-options" id="fastRates" role="group" aria-label="Ritm rapid, bipuri pe secundă (experimental, nu cadență de mers)" hidden>
           <label><input type="radio" name="fastRate" value="1.75" checked><span>1,75</span></label>
@@ -136,6 +136,6 @@
   </main>
 
   <audio id="metronomeAudio" preload="auto" playsinline src="audio/cue-slow.wav?v=4"></audio>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
