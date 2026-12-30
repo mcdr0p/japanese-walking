@@ -32,8 +32,7 @@ let mediaMode = "idle";
 let mediaPhase = -1;
 // Original WAV header and one 45 ms tick from beat-1.wav (16 kHz mono PCM).
 const tickWav = Uint8Array.from(atob("UklGRiTcBQBXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQDcBQAAAAEAAgADAAQABAAEAAQAAwACAAAA/v/9//v/+v/5//n/+v/7//3/AAADAAYACAAKAAsACwAKAAcABAAAAPz/9//z//D/7v/u//D/9P/5/wAABwAPABUAGgAdABwAGQATAAsAAAD0/+n/3v/W/9L/0v/X/+H/7/8AABMAJgA3AEQASwBLAEMAMwAcAAAA4f/D/6f/kv+H/4f/lP+u/9P/AAAyAGMAkACxAMMAwwCuAIUASQAAAK//X/8Y/+H+xP7E/ub+Kf+K/wAAggAEAXgB0AEAAv8ByAFbAcAAAAAt/1v+oP0S/cT8xvwf/c79yv4AAFUBqQLYA70EOwU4BagEjQP1AQAA2P2y+8n5VfiK94/3d/hB+tX8AAB9A/cGDgpoDLANqA0xDEsJIAUAAFv6vPS77+/r3Ono6Ujs9/C19wAAlQgaENwVWRlKGqkYsRTUDrAHAACF+Pfx8uzo6Rbpger37RPzTPkAAIUGPAybEEIT+RO8ErgPRAvXBQAAUfpX9YbxN++Y7qzvTfIv9un6AAD0BEsJngyhDiwPOw7xC48IcAQAAK/75vcB9UDzx/KY85j1i/gi/AAAwwMPB5YJHQuHC9AKEgmABl8DAAC4/Nn5pvdQ9vT1lPYY+FX6EP0AANwCXQVIB3EIwQg3COQG8ASQAgAAgv1T+6f5pPhe+Nf4/vmy+8X9AAAsAhMEiAVqBqcGPQY8BcAD8gEAABv+c/wu+2n6NPqQ+nD7u/xO/gAApgEYAzQE3wQOBb0E+gPaAnoBAACQ/k39VvzB+5n73vuJ/IT9tv4AAEEBWgIxA7QD1wOaAwUDKgIfAQAA6P7z/Tj9xvyo/N38Xv0d/gX/AAD0AMkBbQLQAusCvAJMAqUB2gAAACz/cf7j/Y39df2e/QD+kf5C/wAAuQBbAdgBIwI3AhQCvgFAAaYAAABf/9H+Zf4j/hL+MP57/un+b/8AAI0ACAFmAZ8BrwGUAVMB8wB+AAAAhf8a/8j+lv6J/qD+2P4s/5L/AABrAMgAEAE8AUcBMwECAbkAYAAAAKP/Uf8T/+3+4/70/h//X/+t/wAAUQCYAM8A8AD5AOkAxACMAEkAAAC5/3v/TP8v/yf/Nf9V/4b/wf8AAD4AdACdALYAvQCxAJUAawA3AAAAyv+b/3f/Yf9b/2b/fv+j/9D/AAAvAFgAdwCKAI8AhwBxAFEAKgAAANf/s/+Y/4f/g/+L/57/uf/b/wAAJABDAFsAaQBtAGYAVgA9ACAAAADh/8b/sf+k/6H/p/+1/8r/5P8AABsAMwBFAFAAUwBOAEEALwAYAAAA6P/U/8T/uv+4/7z/x//X/+v/AAAVACcANAA9AD8AOwAyACMAEgAAAO7/3v/S/8v/yf/N/9X/4f/w/wAAEAAdACgALgAwAC0AJgAbAA4AAADy/+b/3f/Y/9b/2f/f/+n/9P8AAAwAFgAeACMAJAAiAB0AFAALAAAA9v/t/+b/4f/g/+L/5//u//f/AAAJABEAFwAbABwAGgAWABAACAAAAPj/8f/s/+n/6P/p/+3/8v/5/wAABwANABEAFAAVABQAEAAMAAYAAAD6//X/8f/u/+7/7//y//b/+/8AAAUACgANAA8AEAAPAA0ACQAFAAAA+//4//T/8//y//P/9f/4//z/AAAEAAcACgAMAAwACwAKAAcABAAAAP3/+v/3//b/9f/2//j/+v/9/wAAAwAGAAgACQAJAAkABwAFAAMAAAD9//v/+f/4//j/+P/6//v//v8AAAIABAAGAAcABwAHAAUABAACAAAA/v/8//v/+v/6//r/+//9//7/AAACAAMABAAFAAUABQAEAAMAAgAAAP7//f/8//z/+//8//z//f///wAAAQACAAMABAAEAAQAAwACAAEAAAD///7//f/9//z//f/9//7///8="), c => c.charCodeAt(0));
-const beat = new Audio();
-let beatURL = null;
+let trackURL = null;
 
 function phaseTrack(rate) {
   const hz = 16000;
@@ -49,19 +48,6 @@ function phaseTrack(rate) {
   return new Blob([bytes], {type: "audio/wav"});
 }
 
-function stopBeat() {
-  beat.pause();
-  if (beatURL) {
-    URL.revokeObjectURL(beatURL);
-    beatURL = null;
-  }
-}
-
-function stopAudio() {
-  stopBeat();
-  stopAnnouncement();
-}
-
 function prepareAudioSession() {
   // On supported Safari versions, request the playback audio route instead
   // of relying on the default ambient/Web Audio route.
@@ -73,24 +59,33 @@ function message(text = "") {
   audioNotice.hidden = !text;
 }
 
-function stopAnnouncement() {
+function stopAudio() {
   audioGeneration++;
   audio.onended = null;
   audio.onerror = null;
   audio.pause();
+  if (trackURL) {
+    URL.revokeObjectURL(trackURL);
+    trackURL = null;
+  }
   mediaMode = "idle";
   mediaPhase = -1;
 }
 
 function playMedia(file, mode, index, then) {
-  stopAnnouncement();
+  stopAudio();
   if (!(mode === "voice" ? voiceToggle.checked : soundToggle.checked)) return;
   const generation = audioGeneration;
   mediaMode = mode;
   mediaPhase = index;
   audio.loop = false;
   audio.muted = false;
-  audio.src = "audio/" + file + "?v=4";
+  if (mode === "beat") {
+    trackURL = URL.createObjectURL(file);
+    audio.src = trackURL;
+  } else {
+    audio.src = "audio/" + file + "?v=4";
+  }
   audio.onended = () => {
     if (generation === audioGeneration && then) then();
   };
@@ -116,22 +111,17 @@ function selectedRate(index) {
 }
 
 function startMetronome() {
-  stopBeat();
+  if (!running || !soundToggle.checked || document.hidden) { stopAudio(); return; }
   const elapsed = elapsedSeconds();
-  if (!running || !soundToggle.checked || document.hidden || elapsed >= TOTAL_SECONDS) return;
-  const rate = Number(selectedRate(phaseIndexFor(elapsed)));
-  const url = beatURL = URL.createObjectURL(phaseTrack(rate));
-  beat.src = url;
-  beat.play().then(() => {
-    if (beatURL === url) message();
-  }).catch(() => {
-    if (beatURL === url) message("Sunetul nu a pornit. Apasă din nou pe ritm sau pe Start.");
-  });
+  if (elapsed >= TOTAL_SECONDS) { stopAudio(); return; }
+  const index = phaseIndexFor(elapsed);
+  playMedia(phaseTrack(Number(selectedRate(index))), "beat", index);
 }
 
-// Keep announcements independent of the uninterrupted three-minute track.
+// One unlocked audio element plays the original signal, the recorded voice,
+// and then the continuous metronome. The countdown never waits for audio.
 function playVoice(index, finished = false) {
-  const next = stopAnnouncement;
+  const next = () => { if (!finished && running) startMetronome(); else stopAudio(); };
   if (!voiceToggle.checked) { next(); return; }
   playMedia(finished ? "voice-finish.mp3" : "voice-" + index + ".mp3",
     "voice", finished ? -1 : index, next);
@@ -154,11 +144,11 @@ for (const name of ["slowRate", "fastRate"]) {
       if (!option.checked) return;
       try { localStorage.setItem("jw-" + name, option.value); } catch {}
       prepareAudioSession();
-      if (running) startMetronome();
+      if (running && mediaMode !== "cue" && mediaMode !== "voice") startMetronome();
     });
     // Clicking an already selected rate also restores audio after interruption.
     option.addEventListener("click", () => {
-      if (option.checked && running && beat.paused) {
+      if (option.checked && running && audio.paused && mediaMode !== "cue" && mediaMode !== "voice") {
         prepareAudioSession();
         startMetronome();
       }
@@ -168,20 +158,20 @@ for (const name of ["slowRate", "fastRate"]) {
 
 soundToggle.addEventListener("change", () => {
   if (!soundToggle.checked) {
-    stopBeat();
     if (mediaMode === "cue") {
       const index = mediaPhase;
       playVoice(index, index === -1);
-    }
+    } else if (mediaMode !== "voice") stopAudio();
     message();
-  } else if (running) {
+  } else if (running && mediaMode !== "voice" && mediaMode !== "cue") {
     prepareAudioSession(); startMetronome();
   }
 });
 
 voiceToggle.addEventListener("change", () => {
   if (!voiceToggle.checked && mediaMode === "voice") {
-    stopAnnouncement();
+    stopAudio();
+    if (running) startMetronome();
   }
 });
 
@@ -229,7 +219,6 @@ function format(seconds) {
 }
 
 function announcePhase(index) {
-  startMetronome();
   playCue(index);
   if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
 }
@@ -339,7 +328,7 @@ document.addEventListener("visibilitychange", () => {
     releaseScreen();
   } else {
     render();
-    if (running && beat.paused) startMetronome();
+    if (running && mediaMode === "idle") startMetronome();
     keepScreenAwake();
   }
 });
