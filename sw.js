@@ -1,7 +1,7 @@
-const CACHE = "japanese-walking-v9";
-const AUDIO = ["cue-slow","cue-fast","cue-finish","beat-150","beat-1","beat-125","beat-175","beat-2","beat-225"].map(n => "./audio/" + n + ".wav?v=4");
+const CACHE = "japanese-walking-v10";
+const AUDIO = ["cue-slow","cue-fast","cue-finish"].map(n => "./audio/" + n + ".wav?v=4");
 const VOICES = [...Array.from({length: 10}, (_, i) => "voice-" + i), "voice-finish"].map(n => "./audio/" + n + ".mp3?v=4");
-const ASSETS = ["./","./index.html","./styles.css?v=4","./app.js?v=9",
+const ASSETS = ["./","./index.html","./styles.css?v=4","./app.js?v=10",
   "./manifest.webmanifest","./icon-192.png","./icon-512.png","./icon-1024.png", ...AUDIO, ...VOICES];
 
 self.addEventListener("install", event => {
